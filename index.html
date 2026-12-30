@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1016">
+<title>Noesis</title>
+<meta name="description" content="A moving picture of how Noesis gives out its vote. Add work, get it used, then try to take over.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a1016'/%3E%3Cg fill='none' stroke-width='4'%3E%3Cpath d='M6.5 21.5A11 11 0 1 1 25.5 21.5' stroke='%236fe3d2'/%3E%3Cpath d='M8.6 24.2A11 11 0 0 0 23.4 24.2' stroke='%23f0bd62'/%3E%3C/g%3E%3C/svg%3E">
+<meta property="og:title" content="Noesis">
+<meta property="og:description" content="Your vote comes from work other people use. Try to take it over.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://wglynn.github.io/noesis-visualizer/">
+<meta property="og:image" content="https://wglynn.github.io/noesis-visualizer/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root { --paper:#f1eee5; --soft:#9aa7b4; --teal:#6fe3d2; --gold:#f0bd62; --red:#f0776b; color-scheme:dark; }
+* { box-sizing:border-box; }
+html { background:#0a1016; }
+body { margin:0; color:var(--paper); font:16px/1.35 "Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+main { position:relative; min-height:max(100dvh,560px); overflow:hidden; background:radial-gradient(120% 90% at 68% 46%,#14232c 0%,#0e1820 42%,#0a1016 78%); }
+canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:manipulation; }
+.panel { position:absolute; z-index:1; left:clamp(28px,4vw,64px); top:0; bottom:0; width:332px; display:flex; flex-direction:column; justify-content:center; pointer-events:none; }
+.panel > * { pointer-events:auto; }
+h1, #line { font-family:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif; font-weight:400; margin:0; }
+h1 { font-size:19px; color:var(--soft); }
+#line { font-size:33px; line-height:1.16; letter-spacing:-.012em; height:4.64em; display:flex; align-items:center; transition:opacity .28s, transform .5s cubic-bezier(.2,.8,.2,1); text-wrap:balance; }
+#line.swap { opacity:0; transform:translateY(8px); }
+.group { margin-top:18px; }
+.group > span { display:block; color:var(--soft); font-size:14px; margin-bottom:7px; }
+.row { display:flex; gap:8px; }
+button { font:inherit; font-size:15px; color:var(--paper); background:rgba(28,44,54,.82); border:0; border-radius:10px; min-height:46px; padding:0 14px; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center; gap:9px; flex:1 1 auto; white-space:nowrap; transition:background .25s, opacity .35s, box-shadow .4s; }
+button:hover { background:rgba(46,68,80,.92); }
+button:active { background:rgba(62,88,100,.95); }
+button:disabled { opacity:.38; cursor:default; background:rgba(28,44,54,.82); }
+button[aria-pressed=true] { background:rgba(92,68,26,.88); color:var(--gold); }
+button svg { width:24px; height:24px; flex:none; margin-left:-4px; }
+button.quiet { flex:none; background:none; color:var(--soft); padding:0 12px; }
+button.quiet:hover { color:var(--paper); background:rgba(241,238,229,.075); }
+:focus-visible { outline:2px solid var(--teal); outline-offset:3px; }
+.hint { animation:breathe 2.6s ease-in-out infinite; }
+@keyframes breathe { 0%,100% { box-shadow:0 0 0 1px rgba(111,227,210,.22),0 0 0 0 rgba(111,227,210,0); } 50% { box-shadow:0 0 0 1px rgba(111,227,210,.75),0 0 26px 0 rgba(111,227,210,.2); } }
+.foot { margin-top:22px; display:flex; align-items:center; gap:4px; margin-left:-12px; }
+dialog { width:min(520px,calc(100vw - 32px)); max-height:calc(100dvh - 40px); border:0; border-radius:16px; padding:28px 30px; color:var(--paper); background:#16222b; box-shadow:0 30px 90px rgba(0,0,0,.6); }
+dialog::backdrop { background:rgba(6,10,14,.62); }
+dialog h2 { font:400 25px/1.2 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; margin:0 0 12px; }
+dialog p { margin:0 0 12px; color:#d2d6d6; }
+dialog b { color:var(--paper); font-weight:600; }
+dialog a { color:var(--teal); }
+dialog .row { margin-top:18px; align-items:center; justify-content:space-between; }
+dialog .row button { flex:none; }
+@media (max-width:860px) and (orientation:portrait) {
+  main { min-height:max(100dvh,600px); background:radial-gradient(130% 70% at 50% 42%,#14232c 0%,#0e1820 48%,#0a1016 86%); }
+  .panel { left:16px; right:16px; width:auto; top:14px; bottom:max(10px,env(safe-area-inset-bottom)); justify-content:flex-start; }
+  h1 { font-size:16px; }
+  #line { font-size:24px; height:2.4em; align-items:flex-start; margin-bottom:auto; }
+  .group { margin-top:8px; display:flex; align-items:center; gap:10px; }
+  .group > span { margin:0; width:52px; flex:none; font-size:13px; line-height:1.15; }
+  .row { flex:1; gap:6px; }
+  button { font-size:14px; padding:0 9px; gap:7px; min-height:44px; }
+  button svg { width:20px; height:20px; }
+  .foot { margin-top:2px; }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  main { min-height:max(100dvh,320px); }
+  .panel { left:max(18px,env(safe-area-inset-left)); width:318px; }
+  h1 { display:none; }
+  #line { font-size:22px; height:3.5em; }
+  .group { margin-top:8px; display:flex; align-items:center; gap:10px; }
+  .group > span { margin:0; width:50px; flex:none; font-size:13px; line-height:1.15; }
+  .row { flex:1; gap:6px; }
+  button { font-size:14px; padding:0 8px; gap:5px; min-height:44px; }
+  button svg { width:18px; height:18px; margin-left:-2px; }
+  .foot { margin-top:4px; }
+}
+@media (prefers-reduced-motion:reduce) { .hint { animation:none; box-shadow:0 0 0 1px rgba(111,227,210,.7); } #line { transition:none; } }
+</style>
+</head>
+<body>
+<main id="main">
+<canvas id="field" aria-hidden="true"></canvas>
+<canvas id="sky" role="img" aria-label=""></canvas>
+<div class="panel">
+  <h1>Noesis</h1>
+  <p id="line" aria-live="polite">Your vote comes from work other people use.</p>
+  <div class="group"><span>Add</span><div class="row">
+    <button type="button" id="new" data-glyph="flower5" class="hint">Work</button>
+    <button type="button" id="copy" data-glyph="copy">Copy</button>
+    <button type="button" id="junk" data-glyph="junk">Nonsense</button>
+  </div></div>
+  <div class="group"><span>Used by</span><div class="row">
+    <button type="button" id="ben" disabled>Ben</button>
+    <button type="button" id="alt" disabled>My fake account</button>
+  </div></div>
+  <div class="group"><span>Or buy</span><div class="row">
+    <button type="button" id="money" aria-pressed="false">All the money</button>
+  </div></div>
+  <div class="foot">
+    <button type="button" class="quiet" id="reset">Start over</button>
+    <button type="button" class="quiet" id="more">What's real?</button>
+  </div>
+</div>
+</main>
+<dialog id="real" aria-labelledby="real-h">
+  <h2 id="real-h">What's real</h2>
+  <p>This is a model in your browser, not a live network. Each dot is a run of four letters. Newness, use and the vote each follow our Rust code, at test settings.</p>
+  <p><b>Decided, not built.</b> Work earns a vote only once someone who already has one uses it. Our test node still counts anything new, nonsense included, and three built-in validators do its voting.</p>
+  <p><b>Not solved.</b> Using work only means naming it. So Ben can be fooled or paid, an account can be sold, and once you've earned some vote you can use your own fake's work.</p>
+  <p><b>Left out.</b> Mining, disputes, and a chain's first days, when nobody has earned anything and money holds the whole vote. More than half of either side can also block.</p>
+  <div class="row"><span><a href="https://github.com/WGlynn/noesis/blob/master/docs/WHAT-IS-NOESIS.md">What is Noesis?</a> &nbsp; <a href="https://github.com/WGlynn/noesis">Code</a></span>
+  <button type="button" id="shut">Close</button></div>
+</dialog>
+
+<script id="rule">
+// The rules, ported from the Noesis code (Rust):
+//   scoring: temporal_novelty_with_similarity_floor_q16 in node/src/lib.rs, floor theta_sim_q16 in runtime.rs
+//   use:     value::value_v6 and flow::value_flow_with_own in node/src/lib.rs (reference code, not yet used by the running node)
+//   voting:  finality::finalizes_pos_pom in node/src/runtime.rs
+const THETA_Q16 = 62259, THRESHOLD_BPS = 6667, MIN_SIDE_BPS = 5000, W_STAKE = 1 / 3, W_STANDING = 2 / 3;
+
+// Every run of 4 bytes is one piece. Anything shorter than 4 bytes is a single piece.
+function pieces(bytes) {
+  if (bytes.length === 0) return [];
+  if (bytes.length < 4) return [Array.from(bytes).join()];
+  const out = [];
+  for (let i = 0; i + 4 <= bytes.length; i++) out.push(bytes[i] + "," + bytes[i + 1] + "," + bytes[i + 2] + "," + bytes[i + 3]);
+  return out;
+}
+// Score = how many pieces the chain has not seen. If more than 95% was seen, the score is 0.
+function scoreWork(bytes, seen) {
+  const p = pieces(bytes), distinct = new Set(p);
+  let old = 0;
+  for (const x of distinct) if (seen.has(x)) old++;
+  const isNew = p.map(x => !seen.has(x));
+  const copied = distinct.size > 0 && old * 65536 > THETA_Q16 * distinct.size;
+  return { score: copied ? 0 : isNew.filter(Boolean).length, isNew, copied, pieces: p };
+}
+// What each cell earns = its new pieces x how much others with standing built on it.
+// cells: [{ who, bytes, parent }] in order, parent = index or null. standing: { who: number }.
+const DAMP = 0.85, HALF = 8, STANDING_FLOOR = 10, RHO = 0.6180339887498949, ROUNDS = 200;
+function earned(cells, standing) {
+  const seen = new Set();
+  const fresh = cells.map(c => { const r = scoreWork(c.bytes, seen); r.pieces.forEach(x => seen.add(x)); return r.score; });
+  const seed = cells.map((c, i) => (standing[c.who] ?? 0) >= STANDING_FLOOR ? fresh[i] : 0);
+  const kids = new Map();
+  cells.forEach((c, i) => { if (c.parent != null && c.parent !== i && cells[c.parent].who !== c.who) kids.set(c.parent, [...(kids.get(c.parent) ?? []), i]); });
+  let flow = seed.slice();
+  for (let n = 0; n < ROUNDS; n++) {
+    const next = seed.slice();
+    for (const [p, ks] of kids) {
+      const order = ks.slice().sort((a, b) => flow[b] - flow[a] || (cells[a].who < cells[b].who ? -1 : cells[a].who > cells[b].who ? 1 : a - b));
+      next[p] = seed[p] + DAMP * order.reduce((s, k, j) => s + RHO ** j * flow[k], 0);
+    }
+    const moved = Math.max(0, ...next.map((x, i) => Math.abs(x - flow[i])));
+    flow = next;
+    if (moved < 1e-9) break;
+  }
+  return fresh.map((n, i) => { const f = Math.max(0, flow[i] - seed[i]); return f <= 0 ? 0 : n * (f / (f + HALF)); });
+}
+// a, b = the fractions of all stake and of all standing that say yes.
+function isFinal(a, b) {
+  const enough = a * W_STAKE + b * W_STANDING >= (W_STAKE + W_STANDING) * THRESHOLD_BPS / 10000;
+  return enough && a >= MIN_SIDE_BPS / 10000 && b >= MIN_SIDE_BPS / 10000;
+}
+</script>
+<script id="shader" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2 u_res; uniform float u_t; uniform vec3 u_ring; uniform vec4 u_s; uniform vec3 u_w; uniform vec2 u_p; uniform vec4 u_c[10];
+float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*f*(f*(f*6.-15.)+10.); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+const mat2 M = mat2(.8,.6,-.6,.8);
+float fbm(vec2 p){ float a=.5, s=0.; for(int i=0;i<4;i++){ s += a*n(p); p = M*p*2.03 + 7.1; a *= .5; } return s; }
+float veins(vec2 p){ float a=.6, s=0., w=1.; for(int i=0;i<4;i++){ float v = 1. - abs(2.*n(p)-1.); v = v*v*v; s += a*v*w; w = clamp(v*1.9,0.,1.); p = M*p*2.07 + 3.7; a *= .52; } return s; }
+void main(){
+  vec2 x = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y), p = (x - u_ring.xy) / u_ring.z; float d = length(p), t = u_t;
+  float turn = 1.25*exp(-(d-1.)*(d-1.)*1.1) + t*.006, cs = cos(turn), sn = sin(turn);           // currents bend around the ring
+  vec2 q = mat2(cs,sn,-sn,cs)*p*.95 + u_p*.05 + 11.;
+  vec2 w = vec2(fbm(q*1.15 + vec2(0., t*.028)), fbm(q*1.15 + vec2(5.2, 1.3) - t*.022));
+  float cloud = fbm(q*1.25 + 2.1*w + t*.010);
+  float v = veins(q*1.35 + 1.7*w + vec2(t*.010, -t*.013) + u_p*.03), f = veins(q*3.3 + 2.6*w - t*.012);
+  vec3 col = mix(vec3(.018,.034,.050), vec3(.026,.098,.126), smoothstep(.25,.72,cloud));
+  col += vec3(.030,.085,.165) * smoothstep(.42,.74,w.x) * .9;
+  float s = pow(v, 1.7), fine = pow(f, 1.9) * smoothstep(.30,.62,cloud);
+  vec3 tint = mix(vec3(.10,.33,.52), vec3(.20,.72,.66), smoothstep(.34,.62,w.y));
+  tint = mix(tint, (u_s.y > .001 ? vec3(.80,.20,.19) : vec3(.20,.80,.70)) * (.55 + .6*w.y), .72*u_s.w);
+  col += tint * (s*.40 + fine*.26);
+  float run = pow(.5 + .5*sin(cloud*26. + w.x*9. - t*.75), 14.);                               // signals running along the strands
+  col += mix(tint, vec3(.75,1.,.95), .35) * run * (s*.55 + fine*.40);
+  col += vec3(.62,.36,.13) * smoothstep(.56,.76,w.x) * (s*.22 + fine*.20);
+  // light thrown by the ring: earned from the lower left over the top, money along the bottom
+  float a = atan(p.y, p.x), e = (mod(a - 2.6179939 + 1.05, 6.2831853) - 1.05) / 4.1887902, m = (mod(2.6179939 - a + 2.09, 6.2831853) - 2.09) / 2.0943951;
+  float soft = .05 + .10*exp(-d*1.6), near = exp(-abs(d-1.)*3.6) * smoothstep(.0,.5,d), real = u_s.x, all = u_s.x + u_s.y;
+  float on = smoothstep(-soft, soft, e), le = on * smoothstep(real+soft, real-soft, e) * min(1., real*12.), lj = on * smoothstep(all+soft, all-soft, e) * min(1., u_s.y*12.) - min(le, min(1., u_s.y*12.)*le);
+  float lm = smoothstep(-soft*2., soft*2., m) * smoothstep(u_s.z+soft*2., u_s.z-soft*2., m) * min(1., u_s.z*8.);
+  vec3 L = near * (vec3(.20,.78,.70)*le + vec3(.95,.30,.25)*max(0.,lj) + vec3(.95,.62,.20)*lm);
+  for(int i=0;i<10;i++){ vec4 c = u_c[i]; vec2 r = (x - c.xy) / u_ring.z; L += abs(c.z) * exp(-dot(r,r)*26.) * (c.z > 0. ? vec3(.20,.78,.70) : vec3(.95,.30,.25)); }
+  vec3 hue = u_s.y > .001 ? vec3(.95,.30,.25) : vec3(.20,.78,.70);
+  L += hue * u_s.w * (.16 + .30*exp(-abs(d-1.)*1.4));
+  float wv = u_w.x; L += hue * step(0.,wv) * exp(-pow((d - wv*3.2)*3.4, 2.)) * max(0., 1.-wv) * 1.5;
+  col += L * (.10 + s*.75 + fine*.55 + cloud*.16);
+  // keep the reading areas calm
+  col *= mix(1., .50, smoothstep(1.02,.72,d));
+  col *= u_w.y > 0. ? mix(.40, 1., smoothstep(u_w.y*.62, u_w.y*1.22, x.x)) : mix(1., .46, smoothstep(1.06,1.42,abs(p.y)));
+  vec2 c = x/u_res - .5; col *= 1. - dot(c,c)*.75;
+  col = 1. - exp(-col*1.45*u_w.z);
+  gl_FragColor = vec4(col + (h(gl_FragCoord.xy + fract(t)) - .5) / 128., 1.);
+}
+</script>
+<script>
+const $ = id => document.getElementById(id), enc = new TextEncoder(), TAU = Math.PI * 2;
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, u) => a + (b - a) * u;
+const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2, out = u => 1 - Math.pow(1 - u, 3);
+const PAPER = "241,238,229", SLATE = "150,166,181", TEAL = "111,227,210", GOLD = "240,189,98", RED = "240,119,107";
+
+// ---- what the picture is about: the texts are real and are really scored ----
+const ADA = "Tides at the harbour run about fifty minutes later each day. The moon moves on while the earth turns, so the earth has to catch up.";
+const START = [
+  { who: "Ada", label: "Ada's tide notes", form: "sun", text: ADA, parent: null },
+  { who: "Ben", label: "Ben's code", form: "grid", text: "fn delay(days: u32) -> u32 { days * 50 } // minutes, from the note above", parent: 0 },
+  { who: "Ada", label: "Ada's test", form: "sun", text: "Checked that function against a week of readings. Never more than six minutes off.", parent: 1 },
+];
+const WORK = [
+  ["Your river data", "flower5", "Dataset: water level at the old bridge, read by hand every morning for a year, with flood days marked and the two broken gauges noted."],
+  ["Your bench map", "hex", "Map of every public bench in our town, checked on foot last March. Shows which ones get shade after noon and which ones need fixing."],
+  ["Your recipe", "rings", "Sourdough that survives a cold kitchen: feed the starter twice, knead for six minutes, then let it rise overnight beside the boiler."],
+  ["Your bug fix", "flower4", "if (gauge == null) skip(); // the import crashed whenever a sensor lost power, so blank rows are ignored now and counted in the log"],
+  ["Your songbook", "flower8", "Twelve lullabies written down from my grandmother, with chords for guitar, words in both languages, and who she learned each one from."],
+];
+const USES = {
+  Ben: ["Tried this on my own project and it saved me an afternoon.", "Used it as the starting point for a longer guide.", "Found one mistake, fixed it, and built a small tool on top.",
+    "Put this in the handbook we give to new volunteers.", "Combined it with last year's plan for the spring repairs."],
+  Fake: ["Wow, amazing, ten out of ten, everybody should reward this.", "Best thing I have ever read, truly life changing stuff.", "Incredible quality, I rely on it for absolutely everything.",
+    "So good that I told all of my followers about it twice.", "Genius. Pure genius. Please send lots of standing here."]
+};
+const gibberish = () => { let s = ""; while (s.length < 106) { for (let n = 3 + Math.floor(Math.random() * 7); n--;) s += "abcdefghijklmnopqrstuvwxyz"[Math.floor(Math.random() * 26)]; s += " "; } return s.slice(0, 105) + "q"; /* as much new text as the real examples, about 103 pieces */ };
+const STANDING = { Ada: 20, Ben: 20 }, MOST = 5;
+
+// ---- shapes: order for work, disorder for nonsense ----
+function shape(kind, n) {
+  const p = [];
+  const lattice = f => { const q = []; for (let a = -14; a <= 14; a++) for (let b = -14; b <= 14; b++) q.push(f(a, b)); q.sort((m, k) => Math.hypot(...m) - Math.hypot(...k) || Math.atan2(m[1], m[0]) - Math.atan2(k[1], k[0]));
+    const s = Math.hypot(...q[n - 1]) + .3; return q.slice(0, n).map(([x, y]) => [x / s, y / s]); };
+  if (kind === "grid") return lattice((a, b) => [a, b]);
+  if (kind === "hex") return lattice((a, b) => [a + b / 2, b * .866]);
+  if (kind === "rings" || kind.startsWith("flower")) { // full rings, so the outline stays clean whatever n is
+    const petals = +kind.slice(6) || 0, J = Math.max(2, Math.round((Math.sqrt(12 * n - 3) - 3) / 6)), whole = J * (J + 1) / 2; let left = n - 1; p.push([0, 0]);
+    for (let j = 1; j <= J; j++) { const m = j === J ? left : Math.round((n - 1) * j / whole); left -= m;
+      for (let i = 0; i < m; i++) { const a = i / m * TAU, r = j / J * (petals ? 1 + .17 * (j / J) * Math.cos(petals * a) : 1) * 1.02; p.push([Math.cos(a) * r, Math.sin(a) * r]); } }
+    return p; }
+  if (kind === "junk") { while (p.length < n) { const a = Math.random() * TAU, r = Math.pow(Math.random(), .62) * 1.12; p.push([Math.cos(a) * r + (Math.random() - .5) * .2, Math.sin(a) * r * .9]); } return p; }
+  for (let i = 0; i < n; i++) { const a = i * 2.39996323, r = Math.sqrt((i + .5) / n); p.push([Math.cos(a) * r, Math.sin(a) * r]); }
+  return p;
+}
+document.querySelectorAll("[data-glyph]").forEach(b => {
+  const k = b.dataset.glyph, dots = k === "copy" ? [...shape("sun", 13).map(([x, y]) => [x * .72 - .28, y * .72 - .2, .4]), ...shape("sun", 13).map(([x, y]) => [x * .72 + .28, y * .72 + .2, 1])] : shape(k, k === "junk" ? 19 : 19).map(d => [...d, 1]);
+  b.insertAdjacentHTML("afterbegin", `<svg viewBox="-11 -11 22 22" aria-hidden="true">${dots.map(([x, y, o]) => `<circle cx="${(x * 8.6).toFixed(1)}" cy="${(y * 8.6).toFixed(1)}" r="1.25" fill="currentColor" opacity="${o}"/>`).join("")}</svg>`);
+});
+
+// ---- state ----
+const cv = $("sky"), g = cv.getContext("2d");
+let W, H, dpr, narrow, tight, C = { x: 0, y: 0, R: 100 }, unit = .0108, dot = 1.6, sprites = {};
+let cells, seen, first, sel, money, goldNow, realNow, junkNow, realTo, junkTo, ringAt, own, held, heldAt = -9, sparks, now = 0, last = 0, tried;
+const ANCHOR = { them: [[-.44, -.34], [-.52, .1], [-.34, .46]], you: [[.3, -.36], [.36, .3], [-.02, .02], [.02, -.66], [.02, .64]] };
+const mine = () => cells.filter(c => c.who === "You" && !c.isCopy);
+
+function add(who, label, text, parent, o = {}) {
+  const bytes = enc.encode(text), r = scoreWork(bytes, seen), i = cells.length, n = r.pieces.length, pos = shape(o.form ?? "sun", n);
+  const at = o.at ?? (parent != null ? null : [0, 0]), par = cells[parent];
+  const a0 = par ? Math.atan2(par.y, par.x) + (o.side ?? 0) : 0;
+  const c = { who, label, text, bytes, parent, r, i, n, isJunk: o.isJunk, isCopy: o.isCopy, small: o.small, from: o.from, born: now + (o.wait ?? 0), hue: o.isJunk ? RED : TEAL,
+    x: at ? at[0] : par.x + Math.cos(a0) * .26, y: at ? at[1] : par.y + Math.sin(a0) * .26, vx: 0, vy: 0, anchor: at, spin: (i % 2 ? -1 : 1) * (.05 + .03 * (i % 3)), phase: i * 1.7, gone: false,
+    p: pos.map(([x, y], k) => ({ x, y, d: k / n * .55 + Math.random() * .25, s: Math.random() * TAU, w: (Math.random() - .5) * 2, home: r.isNew[k] ? null : first.get(r.pieces[k]), lit: Infinity, flash: -9 })) };
+  r.pieces.forEach((x, k) => { seen.add(x); if (!first.has(x)) first.set(x, [i, k]); });
+  cells.push(c);
+  return c;
+}
+// Work out who earned what with the real rule, then light exactly that many dots.
+function settle(wait) {
+  const got = earned(cells, STANDING); let real = 0, junk = 0, all = STANDING.Ada + STANDING.Ben;
+  cells.forEach((c, i) => {
+    all += got[i]; if (c.who === "You") c.isJunk ? junk += got[i] : real += got[i];
+    const n = Math.round(got[i]), fresh = c.p.filter((p, k) => p.lit === Infinity && c.r.isNew[k]), had = c.p.filter(p => p.lit < Infinity).length;
+    if (n <= had) return;
+    const kid = cells.find(k => k.parent === i && k.who !== c.who && STANDING[k.who]), a = Math.atan2(kid.y - c.y, kid.x - c.x), t0 = Math.max(now, kid.born) + wait;
+    fresh.sort((p, q) => (q.x - p.x) * Math.cos(a) + (q.y - p.y) * Math.sin(a) + (Math.random() - .5) * .25).slice(0, n - had).forEach((p, k) => {
+      p.lit = t0 + k / n * .9;
+      if (c.who === "You" && k % 2 === 0 && !calm) sparks.push({ c, p, t: p.lit + .15, d: 1.1 + Math.random() * .5, w: (Math.random() - .5) * .5, hue: c.hue });
+    });
+    ringAt = t0 + .9;
+  });
+  realTo = real / all; junkTo = junk / all;
+}
+function reset() {
+  cells = []; seen = new Set(); first = new Map(); sparks = []; tried = new Set(); sel = null; money = false; goldNow = realNow = junkNow = realTo = junkTo = own = 0; held = false; ringAt = 0;
+  START.forEach((s, i) => add(s.who, s.label, s.text, s.parent, { form: s.form, at: ANCHOR.them[i], small: false, wait: .3 + i * .55 }));
+  settle(1.5); say("Your vote comes from work other people use."); refresh();
+}
+
+// ---- words: one line at a time ----
+let lineT;
+function say(s) {
+  const l = $("line"); clearTimeout(lineT); if (l.textContent === s) return;
+  l.classList.add("swap"); lineT = setTimeout(() => { l.textContent = s; l.classList.remove("swap"); }, calm ? 0 : 260);
+}
+const usedBy = who => sel && cells.some(c => c.parent === sel.i && c.who === who);
+function refresh() {
+  const full = mine().length >= (narrow || tight ? 4 : MOST), can = sel && sel.r.score > 0;
+  $("new").disabled = full; $("junk").disabled = full;
+  $("ben").disabled = !can || usedBy("Ben"); $("alt").disabled = !can || usedBy("Fake");
+  $("ben").textContent = sel?.isJunk ? "Trick Ben" : "Ben";
+  $("money").setAttribute("aria-pressed", money);
+  const next = !tried.has("new") ? "new" : !tried.has("ben") ? "ben" : !tried.has("money") ? "money" : !tried.has("junk") ? "junk" : null;
+  for (const id of ["new", "ben", "money", "junk"]) $(id).classList.toggle("hint", id === next && !$(id).disabled);
+  const e = Math.round((realTo + junkTo) * 100);
+  cv.setAttribute("aria-label", `You hold ${e}% of the earned vote and ${money ? "all" : "none"} of the money. ${isFinal(+money, realTo + junkTo) ? "You control the vote." : "You do not control the vote."}`);
+}
+const spot = () => ANCHOR.you[mine().length % ANCHOR.you.length];
+const button = id => { const b = $(id).getBoundingClientRect(), m = $("main").getBoundingClientRect(); return { x: b.left - m.left + b.width / 2, y: b.top - m.top + b.height / 2 }; };
+$("new").onclick = () => {
+  const [label, form, text] = WORK.find(w => !cells.some(c => c.text === w[2]));
+  tried.add("new"); sel = add("You", label, text, null, { form, at: spot(), from: button("new") }); say("It's new. Nobody uses it yet, so no vote."); refresh();
+};
+$("copy").onclick = () => { add("You", "Copy", ADA, null, { form: "sun", at: [-.05, -.5], from: cells[0], isCopy: true }); say("Ada already said it. Every piece goes back."); refresh(); };
+$("junk").onclick = () => { tried.add("junk"); sel = add("You", "Your nonsense", gibberish(), null, { form: "junk", at: spot(), from: button("junk"), isJunk: true }); say("Nonsense is new too. But nobody uses it."); refresh(); };
+function use(who) {
+  const k = mine().indexOf(sel), ben = who === "Ben";
+  add(who, ben ? "Ben" : "Your fake", USES[who][k], sel.i, { form: ben ? "grid" : "junk", small: true, side: ben ? -.5 : .6, from: ben ? cells[1] : button("alt") });
+  if (ben) { tried.add("ben"); settle(1.9); say(sel.isJunk ? "Ben fell for it. We haven't solved this." : "Ben uses it. Now you have a vote."); }
+  else say("Your fake has no vote, so nothing happens.");
+  refresh();
+}
+$("ben").onclick = () => use("Ben"); $("alt").onclick = () => use("Fake");
+$("money").onclick = () => { tried.add("money"); money = !money; ringAt = Math.min(ringAt, now); if (money && !isFinal(1, realTo + junkTo)) say("You bought all the money. It isn't enough."); if (!money) say("Money gone. Your vote from work stays."); refresh(); };
+$("reset").onclick = reset; $("more").onclick = () => $("real").showModal(); $("shut").onclick = () => $("real").close();
+$("real").onclick = e => { if (e.target === $("real")) $("real").close(); };
+const hit = e => { const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+  return mine().find(c => Math.hypot(C.x + c.x * C.R - x, C.y + c.y * C.R - y) < c.rad * C.R + 14); };
+cv.onpointerdown = e => { const c = hit(e); if (c) { sel = c; refresh(); } };
+cv.onpointermove = e => { cv.style.cursor = hit(e) ? "pointer" : ""; };
+
+// ---- size ----
+function sprite(rgb, core, halo, a) {
+  const s = Math.ceil(halo * 2 * dpr) + 2, c = document.createElement("canvas"); c.width = c.height = s;
+  const k = c.getContext("2d"), m = s / 2, gr = k.createRadialGradient(m, m, 0, m, m, halo * dpr), q = core / halo;
+  gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(q * .72, `rgba(${rgb},1)`); gr.addColorStop(Math.min(.99, q * 1.25), `rgba(${rgb},${a})`); gr.addColorStop(Math.min(.995, mix(q, 1, .45)), `rgba(${rgb},${a * .28})`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  k.fillStyle = gr; k.fillRect(0, 0, s, s); return { c, w: s / dpr };
+}
+function size() {
+  const m = $("main"); W = m.clientWidth; H = m.clientHeight; dpr = Math.min(2, Math.max(1, devicePixelRatio || 1)); narrow = matchMedia("(max-width:860px) and (orientation:portrait)").matches; tight = !narrow && H <= 540;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  if (narrow) { const t = $("line").getBoundingClientRect(), d = document.querySelector(".group").getBoundingClientRect(), y0 = t.bottom - m.getBoundingClientRect().top, y1 = d.top - m.getBoundingClientRect().top;
+    C = { x: W / 2, y: (y0 + y1) / 2, R: Math.max(110, Math.min(W / 2 - 22, (y1 - y0) / 2 - 16)) }; }
+  else { const x0 = document.querySelector(".panel").getBoundingClientRect().right + 34; C = { x: (x0 + W) / 2, y: H / 2, R: Math.min((W - x0) / 2 - (tight ? 22 : 34), H / 2 - (tight ? 24 : 40)) }; }
+  unit = narrow || tight ? .0135 : .0112; dot = Math.max(1, C.R * unit * .44);
+  sprites = { dim: sprite(SLATE, dot * .86, dot * 1.25, .25), flash: sprite(PAPER, dot * 1.1, dot * 5, .3) };
+  for (const [k, c] of [["teal", TEAL], ["gold", GOLD], ["red", RED]]) sprites[k] = sprite(c, dot, dot * 4.6, .17);
+}
+const spr = hue => hue === RED ? sprites.red : hue === GOLD ? sprites.gold : sprites.teal;
+
+// ---- motion ----
+function step(dt) {
+  const live = cells.filter(c => !c.gone && now > c.born - .1), gap = narrow || tight ? .13 : .105;
+  for (const c of live) {
+    c.rad = unit * Math.sqrt(c.n) * (c.isJunk ? 1.05 : 1); let ax = 0, ay = 0;
+    if (c.anchor) { ax += (c.anchor[0] - c.x) * 1.5; ay += (c.anchor[1] - c.y) * 1.5; }
+    if (!calm) { ax += Math.sin(now * .31 + c.phase) * .022; ay += Math.cos(now * .27 + c.phase * 1.3) * .022; }
+    const d = Math.hypot(c.x, c.y), lim = .84 - c.rad; if (d > lim) { ax -= c.x / d * (d - lim) * 26; ay -= c.y / d * (d - lim) * 26; }
+    c.ax = ax; c.ay = ay;
+  }
+  for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
+    const a = live[i], b = live[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .001, tied = a.parent === b.i || b.parent === a.i, min = a.rad + b.rad + (tied && (a.small || b.small) ? gap * 1.25 : tied ? gap * 1.35 : gap);
+    let f = d < min ? (min - d) * -24 : 0; if (tied && d > min) f = (d - min) * (a.anchor && b.anchor ? 1 : 12);
+    const ma = a.small ? 1 : .45, mb = b.small ? 1 : .45; a.ax += dx / d * f * ma; a.ay += dy / d * f * ma; b.ax -= dx / d * f * mb; b.ay -= dy / d * f * mb;
+  }
+  const k = Math.exp(-dt * 3.4);
+  for (const c of live) { c.vx = (c.vx + c.ax * dt) * k; c.vy = (c.vy + c.ay * dt) * k; c.x += c.vx * dt; c.y += c.vy * dt; if (c.isCopy && now > c.born + 5.4) c.gone = true; }
+  const go = (v, to, r) => Math.abs(to - v) < .0015 ? to : v + (to - v) * (1 - Math.exp(-dt * r));
+  goldNow = go(goldNow, +money, 2.6);
+  if (now > ringAt) { realNow = go(realNow, realTo, 2.2); junkNow = go(junkNow, junkTo, 2.2); }
+  const yes = isFinal(goldNow, realNow + junkNow);
+  if (yes && !held) say(junkTo > 0 ? "You took over, with nonsense. We haven't solved this." : "You took over, by making things people use.");
+  if (yes && !held) heldAt = now; held = yes; own = go(own, +yes, 1.8);
+}
+
+// ---- paint ----
+const X = c => C.x + c.x * C.R, Y = c => C.y + c.y * C.R;
+function place(c, p) { // where a dot sits in its cell right now
+  const a = calm ? c.phase : c.phase + now * c.spin, cs = Math.cos(a), sn = Math.sin(a), r = c.rad * C.R, j = c.isJunk && !calm ? dot * .9 : 0;
+  return [X(c) + (p.x * cs - p.y * sn) * r + Math.sin(now * 2.1 + p.s) * j, Y(c) + (p.x * sn + p.y * cs) * r + Math.cos(now * 1.7 + p.s * 2) * j];
+}
+function put(s, x, y, k = 1) { const w = s.w * k; g.drawImage(s.c, x - w / 2, y - w / 2, w, w); }
+function arcText(s, a, r, color, px) {
+  g.font = `${px}px "Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif`; g.fillStyle = color; g.textAlign = "center"; g.textBaseline = "middle";
+  const under = Math.sin(a) > 0, w = [...s].map(ch => g.measureText(ch).width + .35), all = w.reduce((x, y) => x + y, 0); let at = -all / 2;
+  [...s].forEach((ch, i) => { const q = a + (under ? -1 : 1) * (at + w[i] / 2) / r; g.save(); g.translate(C.x + Math.cos(q) * r, C.y + Math.sin(q) * r); g.rotate(q + (under ? -1 : 1) * Math.PI / 2); g.fillText(ch, 0, 0); g.restore(); at += w[i]; });
+}
+const DEG = Math.PI / 180, JOIN = 150 * DEG; // both sides fill from the lower left: earned clockwise over the top, money along the bottom
+const earnAt = f => JOIN + f * 240 * DEG, goldAt = f => JOIN - f * 120 * DEG;
+function ticks(n, at, upTo, hue, from = 0) {
+  const R = C.R, base = R * .955;
+  for (let i = 0; i < n; i++) {
+    const f = (i + .5) / n, on = clamp((upTo * n - i)) * clamp(i + 1 - from * n), a = at(f), sweep = held && !calm ? Math.exp(-(((now - heldAt) * .55 - f) ** 2) * 90) : 0, wave = (calm ? .5 : .5 + .5 * Math.sin(now * 1.3 - f * 9)) + sweep * 3;
+    if (from && !on) continue;
+    const len = R * (.017 + .03 * on + .006 * on * wave), cs = Math.cos(a), sn = Math.sin(a);
+    g.strokeStyle = `rgba(${hue},${mix(.3, Math.min(1, .8 + .2 * wave), on)})`; g.beginPath(); g.moveTo(C.x + cs * base, C.y + sn * base); g.lineTo(C.x + cs * (base + len), C.y + sn * (base + len)); g.stroke();
+  }
+}
+function paint() {
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const R = C.R, intro = calm ? 1 : out(clamp(now / 1.6)), b = realNow + junkNow, hue = junkNow > 0 ? RED : TEAL;
+  // light inside the ring
+  const glow = g.createRadialGradient(C.x, C.y, R * .1, C.x, C.y, R); glow.addColorStop(0, `rgba(${own > .01 ? hue : TEAL},${.035 + .12 * own + (calm ? 0 : .008 * Math.sin(now * .5))})`); glow.addColorStop(1, `rgba(${TEAL},0)`);
+  g.fillStyle = glow; g.beginPath(); g.arc(C.x, C.y, R, 0, TAU); g.fill();
+  // drifting motes
+  g.globalCompositeOperation = "lighter";
+  for (const m of motes) { const x = ((m.x + (calm ? 0 : now * m.v)) % 1) * (W + 40) - 20, y = (((m.y + (calm ? 0 : Math.sin(now * .09 + m.s) * .02)) % 1) + 1) % 1 * H; g.globalAlpha = m.a * intro * (calm ? .7 : .6 + .4 * Math.sin(now * .6 + m.s)); put(sprites.dim, x, y, m.k); }
+  g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+  // the vote ring: one tick is 1/360 of the vote
+  g.save(); g.globalAlpha = intro; g.lineWidth = Math.max(1, R * .0052); g.lineCap = "round";
+  ticks(240, earnAt, realNow, TEAL); if (junkNow > .0005) ticks(240, earnAt, b, RED, realNow); ticks(120, goldAt, goldNow, GOLD);
+  const need = money && !held ? .55 + .45 * Math.sin(now * 3.2) : 0;
+  for (const [a, want] of [[earnAt(.5), need], [goldAt(.5), 0]]) { const cs = Math.cos(a), sn = Math.sin(a); g.strokeStyle = `rgba(${PAPER},${.7 + .3 * want})`; g.beginPath(); g.moveTo(C.x + cs * R * .925, C.y + sn * R * .925); g.lineTo(C.x + cs * R * 1.012, C.y + sn * R * 1.012); g.stroke(); }
+  const px = narrow || tight ? 12 : 14, tr = R * 1.012 + px * .85;
+  arcText("half", earnAt(.5), tr, `rgba(${PAPER},.8)`, px); arcText("half", goldAt(.5), tr, `rgba(${PAPER},.8)`, px);
+  arcText("earned vote", earnAt(.77), tr, `rgb(${TEAL})`, px); arcText("money vote", goldAt(.8), tr, `rgb(${GOLD})`, px);
+  if (b > .004) { const a = earnAt(b), r = R * .885; g.font = `600 ${narrow ? 14 : 17}px "Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = `rgb(${hue})`; g.fillText(Math.round(b * 100) + "%", C.x + Math.cos(a) * r, C.y + Math.sin(a) * r); }
+  g.restore();
+  // threads: who uses whose work
+  const lit = [];
+  for (const k of cells) { if (k.parent == null || now < k.born + .5) continue; const p = cells[k.parent], x0 = X(k), y0 = Y(k), x1 = X(p), y1 = Y(p), d = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / d, uy = (y1 - y0) / d;
+    const ax = x0 + ux * (k.rad * R + 5), ay = y0 + uy * (k.rad * R + 5), bx = x1 - ux * (p.rad * R + 5), by = y1 - uy * (p.rad * R + 5), bend = d * .1, mx = (ax + bx) / 2 - uy * bend, my = (ay + by) / 2 + ux * bend, grow = ease(clamp((now - k.born - .9) / .9)), real = !!STANDING[k.who], fade = k.who !== "You" && p.who !== "You" ? 1 - .65 * own : 1;
+    const q = u => [(1 - u) * (1 - u) * ax + 2 * (1 - u) * u * mx + u * u * bx, (1 - u) * (1 - u) * ay + 2 * (1 - u) * u * my + u * u * by];
+    g.lineWidth = 1.2; g.strokeStyle = `rgba(${real ? p.hue : SLATE},${(real ? .38 : .3) * fade})`; g.setLineDash(real ? [] : [2, 6]); g.beginPath(); g.moveTo(ax, ay); for (let i = 1; i <= 14; i++) g.lineTo(...q(i / 14 * grow)); g.stroke(); g.setLineDash([]);
+    if (grow < 1 || calm) continue;
+    for (let i = 0; i < 4; i++) { const u = (now * .34 + i / 4 + k.phase) % 1, [x, y] = q(u); lit.push([spr(real ? p.hue : null), x, y, real ? .85 : .9, (real ? Math.sin(u * Math.PI) * .9 : clamp(.42 - u) * 1.5) * fade, !real]); } }
+  const lh = narrow || tight ? 11.5 : 14, name = c => narrow || tight ? c.label.replace(/^Your |^Ada's (?=tide)/, "").replace(/^./, x => x.toUpperCase()) : c.label, pa = earnAt(b), boxes = b > .004 ? [[C.x + Math.cos(pa) * R * .885, C.y + Math.sin(pa) * R * .885, 22, 11]] : [];
+  g.font = `${lh}px "Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif`;
+  const spotFor = (c, [x, y]) => { const off = c.rad * R + (narrow ? 6 : 9) + (c.small ? 2 : 5), w = (c.lw = g.measureText(name(c)).width) / 2; return [X(c) + x * (off + w + 2), Y(c) + y * (off + lh * .55), w + 3, lh * .62]; };
+  for (const c of [...cells].sort((a, b) => (a.small ? 1 : 0) - (b.small ? 1 : 0))) { if (c.gone || now < c.born || !c.rad) continue; // pick the side that covers nothing, and glide there
+    let best = null, low = 1e9, keep = 1e9; for (const [i, way] of [[0, 1], [0, -1], [1, 0], [-1, 0]].entries()) { const [bx, by, bw, bh] = spotFor(c, way); let cost = i * .1 + Math.max(0, Math.hypot(bx - C.x, by - C.y) + bw * Math.abs(way[0]) - R * .88) * .2;
+      for (const o of cells) { if (o === c || o.gone || !o.rad) continue; const dx = Math.max(0, Math.abs(X(o) - bx) - bw), dy = Math.max(0, Math.abs(Y(o) - by) - bh); cost += clamp((o.rad * R + 5 - Math.hypot(dx, dy)) / 8) * 3;
+        if (o.parent === c.i || c.parent === o.i) { const d = Math.hypot(X(o) - X(c), Y(o) - Y(c)) || 1; cost += Math.max(0, ((X(o) - X(c)) * way[0] + (Y(o) - Y(c)) * way[1]) / d - .5) * 4; } }
+      for (const [ox, oy, ow, oh] of boxes) cost += clamp(Math.min(bw + ow - Math.abs(bx - ox), bh + oh - Math.abs(by - oy)) / 5) * 3;
+      if (cost < low) { low = cost; best = way; } if (c.side && way[0] === c.side[0] && way[1] === c.side[1]) keep = cost; }
+    if (keep > low + .8) c.side = best; c.lab ??= [...c.side]; for (const i of [0, 1]) c.lab[i] += (c.side[i] - c.lab[i]) * (calm ? 1 : .07);
+    c.show = mix(c.show ?? 1, (c.small || ((narrow || tight) && c !== sel)) && (c.side === best ? low : keep) > 1.6 ? 0 : 1, calm ? 1 : .08); if (c.show > .4) boxes.push(spotFor(c, c.side)); }
+  // cells
+  for (const c of cells) { if (c.gone || now < c.born) continue; const age = now - c.born, them = c.who === "Ada" || (c.who === "Ben" && !c.small), dim = them ? 1 - .65 * own : 1, x = X(c), y = Y(c), r = c.rad * R; let count = 0;
+    c.p.forEach((p, k) => { let u = calm ? 1 : (age - p.d) / 1.2; if (u <= 0) return; let [px, py] = place(c, p), al = dim;
+      if (u < 1) { const e = ease(u); let sx, sy; if (c.from?.p) [sx, sy] = place(c.from, c.from.p[k % c.from.p.length]); else if (c.from) { sx = c.from.x + Math.cos(p.s) * 26; sy = c.from.y + Math.sin(p.s) * 12; } else { sx = x + Math.cos(p.s) * r * 3.4; sy = y + Math.sin(p.s) * r * 3.4; }
+        const w = Math.sin(e * Math.PI) * p.w * R * .1, dx = px - sx, dy = py - sy, d = Math.hypot(dx, dy) || 1; px = mix(sx, px, e) - dy / d * w; py = mix(sy, py, e) + dx / d * w; al *= clamp(u * 4); }
+      if (p.home) { const v = calm ? 1 : (age - 2.3 - p.d * 1.5) / 1.15, hc = cells[p.home[0]], hp = hc.p[p.home[1]]; if (v >= 1) { if (hp && !p.done) { p.done = true; hp.flash = now; } return; }
+        if (v > 0 && hp) { const e = ease(v), [hx, hy] = place(hc, hp), w = Math.sin(e * Math.PI) * p.w * R * .07; px = mix(px, hx, e) + w; py = mix(py, hy, e) + w; } }
+      const q = clamp((now - p.lit) / .45); if (q > 0) count++;
+      if (q < 1) { g.globalAlpha = al * (1 - q) * .9; put(sprites.dim, px, py); }
+      if (q > 0) lit.push([spr(c.hue), px, py, 1 + .9 * (1 - q), al * q]);
+      const f = 1 - (now - p.flash) / .8; if (f > 0 && f <= 1) lit.push([sprites.flash, px, py, 1, f * .8]);
+    });
+    g.globalAlpha = 1;
+    if (c.isCopy) { const f = clamp((5.2 - age) / 1.2) * clamp(age - 1); g.strokeStyle = `rgba(${SLATE},${.55 * f})`; g.lineWidth = 1; g.setLineDash([2, 5]); g.beginPath(); g.arc(x, y, r + 4, 0, TAU); g.stroke(); g.setLineDash([]); }
+    if (c === sel && !c.isCopy) { const a = calm ? 0 : now * .4; g.strokeStyle = `rgba(${PAPER},${.75 * clamp(age - .8)})`; g.lineWidth = 1.2; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(x, y, r + (narrow ? 6 : 9), a + i * TAU / 3, a + i * TAU / 3 + .75); g.stroke(); } }
+    const f = clamp((age - .9) / .7) * (c.isCopy ? clamp((5.2 - age) / 1.2) : 1) * dim; g.font = `${lh}px "Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = `rgba(${c.small ? "176,188,198" : PAPER},${.92 * f * (c.show ?? 1)})`; if (c.lab) { const [lx, ly] = spotFor(c, c.lab); g.fillText(name(c), lx, ly); } }
+  // everything that shines
+  g.globalCompositeOperation = "lighter";
+  for (const [s, x, y, k, a, plain] of lit) { if (a <= 0) continue; g.globalAlpha = a; put(plain ? sprites.dim : s, x, y, k); }
+  const [ex, ey] = [Math.cos(earnAt(b)) * R * .97 + C.x, Math.sin(earnAt(b)) * R * .97 + C.y];
+  sparks = sparks.filter(s => now < s.t + s.d);
+  for (const s of sparks) { const u = (now - s.t) / s.d; if (u <= 0) continue; const e = ease(u), [x, y] = place(s.c, s.p), w = Math.sin(e * Math.PI) * s.w * R * .5, dx = ex - x, dy = ey - y, d = Math.hypot(dx, dy) || 1; g.globalAlpha = Math.sin(u * Math.PI) * .9; put(spr(s.hue), x + dx * e - dy / d * w, y + dy * e + dx / d * w, .8); }
+  g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+}
+const motes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), v: .0008 + Math.random() * .0022, s: Math.random() * TAU, a: .08 + Math.random() * .3, k: .5 + Math.random() * .8 }));
+// ---- the field behind everything, drawn on the graphics card ----
+const field = (() => {
+  const c = $("field"), gl = c.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" }); if (!gl) { c.remove(); return null; }
+  const make = (k, src) => { const o = gl.createShader(k); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); return o; };
+  const pr = gl.createProgram(); gl.attachShader(pr, make(gl.VERTEX_SHADER, "attribute vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }")); gl.attachShader(pr, make(gl.FRAGMENT_SHADER, $("shader").textContent)); gl.linkProgram(pr); gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, "a"); gl.vertexAttribPointer(gl.getAttribLocation(pr, "a"), 2, gl.FLOAT, false, 0, 0);
+  const u = Object.fromEntries(["res", "t", "ring", "s", "w", "p", "c"].map(k => [k, gl.getUniformLocation(pr, "u_" + k)]));
+  let q = .85, every = 1, tick = 0, slow = 0, seenN = 0; const spots = new Float32Array(40), eye = { x: 0, y: 0, tx: 0, ty: 0 };
+  addEventListener("pointermove", e => { eye.tx = e.clientX / innerWidth - .5; eye.ty = e.clientY / innerHeight - .5; });
+  return { get quality() { return [q, every]; }, draw(gapMs) {
+    seenN++; if (seenN > 30) { slow = slow * .95 + (gapMs > 21 ? 1 : 0) * .05; if (slow > .5) { if (q > .3) q *= .72; else every = 2; slow = 0; seenN = 0; } } // slow machine: fewer pixels first, then fewer redraws
+    if (tick++ % every) return;
+    const k = q * Math.min(1.5, dpr), w = Math.max(2, Math.round(W * k)), hh = Math.max(2, Math.round(H * k)); if (c.width !== w || c.height !== hh) { c.width = w; c.height = hh; gl.viewport(0, 0, w, hh); }
+    if (!calm) { eye.x += (eye.tx - eye.x) * .04; eye.y += (eye.ty - eye.y) * .04; }
+    spots.fill(0); let i = 0; for (const o of cells) { if (i > 9 || o.gone) continue; let on = 0; for (const p of o.p) if (now > p.lit) on++; if (!on) continue; spots.set([X(o) * k, Y(o) * k, (o.isJunk ? -1 : 1) * on / 95 * (o.who === "You" ? 1 : 1 - .6 * own), 0], i * 4); i++; }
+    gl.uniform2f(u.res, w, hh); gl.uniform1f(u.t, calm ? 40 : 40 + now); gl.uniform3f(u.ring, C.x * k, C.y * k, C.R * k); gl.uniform4f(u.s, realNow, junkNow, goldNow, own);
+    const wv = (now - heldAt) / 2.6; gl.uniform3f(u.w, held && wv < 1 && !calm ? wv : -1, narrow ? 0 : document.querySelector(".panel").offsetLeft * k + document.querySelector(".panel").offsetWidth * k, calm ? 1 : ease(clamp(now / 1.8))); gl.uniform2f(u.p, eye.x, eye.y); gl.uniform4fv(u.c, spots); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  } };
+})();
+let t0 = null, before = 0;
+function frame(ms) { field?.draw(ms - before); before = ms; t0 ??= ms; const t = (ms - t0) / 1000, dt = Math.min(.034, t - last); last = t; now += dt; step(dt); paint(); requestAnimationFrame(frame); }
+size(); new ResizeObserver(size).observe($("main")); reset(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
